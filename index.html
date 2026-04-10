@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Git Workshop — From Zero to Pull Request</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Source+Sans+3:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-deep: #0f0f1a;
+            --bg-surface: #181828;
+            --bg-card: #1e1e32;
+            --bg-terminal: #0a0a14;
+            --amber: #f0c040;
+            --amber-dim: #c89b2a;
+            --amber-glow: rgba(240, 192, 64, 0.12);
+            --cream: #e8e0d0;
+            --cream-dim: #a89e8e;
+            --red: #e85454;
+            --green: #5ce89e;
+            --blue: #5c9ee8;
+            --purple: #b48ef0;
+            --font-display: 'DM Serif Display', Georgia, serif;
+            --font-body: 'Source Sans 3', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background: var(--bg-deep);
+            color: var(--cream);
+            font-family: var(--font-body);
+            font-size: 17px;
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* --- Grain overlay --- */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* --- Navigation --- */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(15, 15, 26, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(240, 192, 64, 0.1);
+            padding: 0.8rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        nav .logo {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            color: var(--amber);
+            font-size: 0.9rem;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+
+        nav .nav-links {
+            display: flex;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            color: var(--cream-dim);
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-family: var(--font-mono);
+            padding: 0.3rem 0.7rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        nav a:hover {
+            color: var(--amber);
+            background: var(--amber-glow);
+        }
+
+        /* --- Hero --- */
+        .hero {
+            min-height: 70vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 8rem 2rem 4rem;
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 10%;
+            right: -20%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(240, 192, 64, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-eyebrow {
+            font-family: var(--font-mono);
+            color: var(--amber);
+            font-size: 0.85rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 1.2rem;
+            opacity: 0;
+            animation: fadeSlideUp 0.6s ease forwards 0.2s;
+        }
+
+        .hero h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2.8rem, 6vw, 4.5rem);
+            line-height: 1.1;
+            color: var(--cream);
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            animation: fadeSlideUp 0.6s ease forwards 0.4s;
+        }
+
+        .hero h1 em {
+            color: var(--amber);
+            font-style: italic;
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--cream-dim);
+            max-width: 540px;
+            line-height: 1.8;
+            opacity: 0;
+            animation: fadeSlideUp 0.6s ease forwards 0.6s;
+        }
+
+        .hero-meta {
+            margin-top: 2.5rem;
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            opacity: 0;
+            animation: fadeSlideUp 0.6s ease forwards 0.8s;
+        }
+
+        .hero-meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .hero-meta-item .label {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--amber-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .hero-meta-item .value {
+            font-size: 0.95rem;
+            color: var(--cream);
+        }
+
+        /* --- Sections --- */
+        section {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+        }
+
+        section h2 {
+            font-family: var(--font-display);
+            font-size: 2.2rem;
+            color: var(--cream);
+            margin-bottom: 0.5rem;
+        }
+
+        section h2 .accent {
+            color: var(--amber);
+        }
+
+        .section-subtitle {
+            font-size: 1rem;
+            color: var(--cream-dim);
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(240, 192, 64, 0.1);
+        }
+
+        /* --- Concept cards --- */
+        .concepts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.2rem;
+            margin: 2rem 0;
+        }
+
+        .concept-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(240, 192, 64, 0.08);
+            border-radius: 8px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .concept-card:hover {
+            border-color: rgba(240, 192, 64, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .concept-card .icon {
+            font-size: 1.8rem;
+            margin-bottom: 0.8rem;
+            display: block;
+        }
+
+        .concept-card h3 {
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            color: var(--amber);
+            margin-bottom: 0.5rem;
+        }
+
+        .concept-card p {
+            font-size: 0.88rem;
+            color: var(--cream-dim);
+            line-height: 1.6;
+        }
+
+        /* --- Diagram --- */
+        .git-flow-diagram {
+            background: var(--bg-card);
+            border: 1px solid rgba(240, 192, 64, 0.08);
+            border-radius: 10px;
+            padding: 2.5rem 2rem;
+            margin: 2.5rem 0;
+            overflow-x: auto;
+        }
+
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin: 0.6rem 0;
+        }
+
+        .flow-box {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            padding: 0.55rem 1rem;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .flow-box.working {
+            background: rgba(92, 158, 232, 0.12);
+            border: 1px solid rgba(92, 158, 232, 0.3);
+            color: var(--blue);
+        }
+
+        .flow-box.staging {
+            background: rgba(240, 192, 64, 0.1);
+            border: 1px solid rgba(240, 192, 64, 0.3);
+            color: var(--amber);
+        }
+
+        .flow-box.local {
+            background: rgba(92, 232, 158, 0.1);
+            border: 1px solid rgba(92, 232, 158, 0.3);
+            color: var(--green);
+        }
+
+        .flow-box.remote {
+            background: rgba(180, 142, 240, 0.1);
+            border: 1px solid rgba(180, 142, 240, 0.3);
+            color: var(--purple);
+        }
+
+        .flow-arrow {
+            color: var(--cream-dim);
+            font-size: 1.2rem;
+            padding: 0 0.2rem;
+        }
+
+        .flow-label {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--cream-dim);
+            text-align: center;
+            display: block;
+            margin-top: 0.1rem;
+        }
+
+        .flow-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- Exercise blocks --- */
+        .exercise {
+            background: var(--bg-surface);
+            border-left: 3px solid var(--amber);
+            border-radius: 0 10px 10px 0;
+            padding: 2.5rem;
+            margin: 3rem 0;
+            position: relative;
+        }
+
+        .exercise-number {
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            background: var(--amber);
+            color: var(--bg-deep);
+            font-family: var(--font-mono);
+            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 0 0 6px 0;
+            letter-spacing: 0.05em;
+        }
+
+        .exercise h3 {
+            font-family: var(--font-display);
+            font-size: 1.6rem;
+            color: var(--cream);
+            margin-bottom: 0.3rem;
+            margin-top: 0.5rem;
+        }
+
+        .exercise-meta {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--amber-dim);
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* --- Steps --- */
+        .steps {
+            counter-reset: step;
+            list-style: none;
+            margin: 1rem 0;
+        }
+
+        .steps > li {
+            counter-increment: step;
+            position: relative;
+            padding-left: 3.2rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .steps > li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 0.1rem;
+            width: 2.2rem;
+            height: 2.2rem;
+            background: var(--amber-glow);
+            border: 1px solid rgba(240, 192, 64, 0.25);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: var(--amber);
+        }
+
+        .steps li h4 {
+            font-family: var(--font-body);
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--cream);
+            margin-bottom: 0.3rem;
+        }
+
+        .steps li p {
+            font-size: 0.92rem;
+            color: var(--cream-dim);
+            margin-bottom: 0.6rem;
+        }
+
+        .steps li a {
+            color: var(--amber);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .steps li a:hover {
+            color: var(--cream);
+        }
+
+        /* --- Terminal blocks --- */
+        .terminal {
+            background: var(--bg-terminal);
+            border: 1px solid rgba(240, 192, 64, 0.08);
+            border-radius: 8px;
+            margin: 0.8rem 0;
+            overflow: hidden;
+        }
+
+        .terminal-bar {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 0.45rem 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .terminal-dots span {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .terminal-dots span:nth-child(1) { background: #ff5f57; }
+        .terminal-dots span:nth-child(2) { background: #febc2e; }
+        .terminal-dots span:nth-child(3) { background: #28c840; }
+
+        .copy-btn {
+            background: none;
+            border: 1px solid rgba(240, 192, 64, 0.15);
+            color: var(--cream-dim);
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.05em;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .copy-btn.copied {
+            border-color: var(--green);
+            color: var(--green);
+        }
+
+        .terminal pre {
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            line-height: 1.8;
+        }
+
+        .terminal pre code {
+            color: var(--cream-dim);
+        }
+
+        .terminal .prompt::before {
+            content: '$ ';
+            color: var(--amber-dim);
+        }
+
+        .terminal .prompt {
+            color: var(--cream);
+        }
+
+        .terminal .comment {
+            color: #555;
+        }
+
+        .terminal .output {
+            color: var(--cream-dim);
+            opacity: 0.6;
+        }
+
+        /* --- Inline code --- */
+        code:not(pre code) {
+            font-family: var(--font-mono);
+            font-size: 0.85em;
+            background: rgba(240, 192, 64, 0.08);
+            border: 1px solid rgba(240, 192, 64, 0.12);
+            padding: 0.15em 0.45em;
+            border-radius: 4px;
+            color: var(--amber);
+        }
+
+        /* --- Tip / Warning boxes --- */
+        .callout {
+            border-radius: 8px;
+            padding: 1.2rem 1.4rem;
+            margin: 1.5rem 0;
+            font-size: 0.9rem;
+        }
+
+        .callout.tip {
+            background: rgba(92, 232, 158, 0.06);
+            border: 1px solid rgba(92, 232, 158, 0.15);
+        }
+
+        .callout.tip .callout-label {
+            color: var(--green);
+        }
+
+        .callout.warning {
+            background: rgba(232, 84, 84, 0.06);
+            border: 1px solid rgba(232, 84, 84, 0.15);
+        }
+
+        .callout.warning .callout-label {
+            color: var(--red);
+        }
+
+        .callout-label {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 0.4rem;
+        }
+
+        .callout p {
+            color: var(--cream-dim);
+            line-height: 1.6;
+        }
+
+        /* --- Deep dive topic blocks --- */
+        .topic {
+            margin-bottom: 3rem;
+        }
+
+        .topic:last-child {
+            margin-bottom: 0;
+        }
+
+        .topic h3 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            color: var(--cream);
+            margin-bottom: 0.6rem;
+        }
+
+        .topic h3 .accent {
+            color: var(--amber);
+        }
+
+        .topic p {
+            color: var(--cream-dim);
+            margin-bottom: 1rem;
+            line-height: 1.8;
+        }
+
+        .topic strong {
+            color: var(--cream);
+        }
+
+        .cmd-explain {
+            background: var(--bg-card);
+            border: 1px solid rgba(240, 192, 64, 0.08);
+            border-radius: 8px;
+            padding: 1.4rem 1.6rem;
+            margin: 1rem 0;
+        }
+
+        .cmd-explain .cmd-header {
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            color: var(--amber);
+            margin-bottom: 0.5rem;
+        }
+
+        .cmd-explain .cmd-desc {
+            font-size: 0.9rem;
+            color: var(--cream-dim);
+            line-height: 1.7;
+        }
+
+        .analogy {
+            background: rgba(92, 158, 232, 0.06);
+            border: 1px solid rgba(92, 158, 232, 0.12);
+            border-radius: 8px;
+            padding: 1.2rem 1.4rem;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+
+        .analogy .callout-label {
+            color: var(--blue);
+        }
+
+        .analogy p {
+            color: var(--cream-dim);
+            line-height: 1.6;
+            margin-bottom: 0;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        @media (max-width: 640px) {
+            .two-col { grid-template-columns: 1fr; }
+        }
+
+        .two-col .col-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(240, 192, 64, 0.08);
+            border-radius: 8px;
+            padding: 1.2rem 1.4rem;
+        }
+
+        .two-col .col-card h4 {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--amber);
+            margin-bottom: 0.4rem;
+            letter-spacing: 0.03em;
+        }
+
+        .two-col .col-card p {
+            font-size: 0.88rem;
+            color: var(--cream-dim);
+            line-height: 1.6;
+            margin-bottom: 0;
+        }
+
+        .branch-diagram {
+            background: var(--bg-card);
+            border: 1px solid rgba(240, 192, 64, 0.08);
+            border-radius: 10px;
+            padding: 2rem;
+            margin: 1.5rem 0;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            line-height: 2.2;
+            overflow-x: auto;
+            color: var(--cream-dim);
+        }
+
+        .branch-diagram .branch-main { color: var(--green); }
+        .branch-diagram .branch-feature { color: var(--purple); }
+        .branch-diagram .dot { opacity: 0.5; }
+        .branch-diagram .commit-dot { font-size: 1.1em; }
+
+        /* --- Cheatsheet table --- */
+        .cheatsheet {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            font-size: 0.88rem;
+        }
+
+        .cheatsheet th {
+            text-align: left;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--amber-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid rgba(240, 192, 64, 0.15);
+        }
+
+        .cheatsheet td {
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            vertical-align: top;
+        }
+
+        .cheatsheet td:first-child {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--amber);
+            white-space: nowrap;
+        }
+
+        .cheatsheet td:last-child {
+            color: var(--cream-dim);
+        }
+
+        .cheatsheet tr:hover td {
+            background: rgba(240, 192, 64, 0.03);
+        }
+
+        /* --- Footer --- */
+        footer {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+            border-top: 1px solid rgba(240, 192, 64, 0.08);
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--cream-dim);
+            font-family: var(--font-mono);
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 640px) {
+            nav { padding: 0.6rem 1rem; gap: 1rem; }
+            nav .nav-links { gap: 0.1rem; }
+            .hero { padding: 6rem 1.2rem 3rem; min-height: 60vh; }
+            section { padding: 2.5rem 1.2rem; }
+            .exercise { padding: 2rem 1.2rem; }
+            .steps > li { padding-left: 2.8rem; }
+            .hero-meta { gap: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+    <div class="logo">git workshop</div>
+    <div class="nav-links">
+        <a href="#concepts">Concepts</a>
+        <a href="#deep-dive">Deep Dive</a>
+        <a href="#setup">Setup</a>
+        <a href="#exercise-1">Exercise 1</a>
+        <a href="#exercise-2">Exercise 2</a>
+        <a href="#cheatsheet">Cheatsheet</a>
+    </div>
+</nav>
+
+<!-- Hero -->
+<header class="hero">
+    <div class="hero-eyebrow">Hands-on Workshop</div>
+    <h1>From Zero to <em>Pull&nbsp;Request</em></h1>
+    <p>A practical guide to the git commands you'll use every day. Two exercises, no prior experience required.</p>
+    <div class="hero-meta">
+        <div class="hero-meta-item">
+            <span class="label">Format</span>
+            <span class="value">Individual + Pairs</span>
+        </div>
+        <div class="hero-meta-item">
+            <span class="label">Duration</span>
+            <span class="value">~60 min</span>
+        </div>
+        <div class="hero-meta-item">
+            <span class="label">Prerequisites</span>
+            <span class="value">None</span>
+        </div>
+    </div>
+</header>
+
+<!-- Concepts -->
+<section id="concepts">
+    <h2>Key <span class="accent">Concepts</span></h2>
+    <p class="section-subtitle">Git tracks snapshots of your files. Here are the building blocks you'll work with today.</p>
+
+    <div class="concepts">
+        <div class="concept-card">
+            <span class="icon">&#x1F4C1;</span>
+            <h3>Repository</h3>
+            <p>A folder whose history is tracked by git. It contains all your files and every change ever made to them.</p>
+        </div>
+        <div class="concept-card">
+            <span class="icon">&#x1F4F8;</span>
+            <h3>Commit</h3>
+            <p>A snapshot of your files at a point in time, with a message describing what changed and why.</p>
+        </div>
+        <div class="concept-card">
+            <span class="icon">&#x1F4E4;</span>
+            <h3>Push &amp; Pull</h3>
+            <p>Send your local commits to a remote server (push), or download others' commits to your machine (pull).</p>
+        </div>
+        <div class="concept-card">
+            <span class="icon">&#x1F33F;</span>
+            <h3>Branch</h3>
+            <p>A parallel line of work. Branches let you experiment without affecting the main codebase.</p>
+        </div>
+        <div class="concept-card">
+            <span class="icon">&#x1F91D;</span>
+            <h3>Pull Request</h3>
+            <p>A request to merge your branch into another. It's how teams review and discuss changes before they go live.</p>
+        </div>
+        <div class="concept-card">
+            <span class="icon">&#x1F4CB;</span>
+            <h3>Staging Area</h3>
+            <p>A prep zone where you select which changes to include in your next commit. Think of it as a packing list.</p>
+        </div>
+    </div>
+
+    <!-- Flow diagram -->
+    <div class="git-flow-diagram">
+        <div class="flow-row">
+            <div class="flow-step">
+                <div class="flow-box working">Working Directory</div>
+                <span class="flow-label">your files</span>
+            </div>
+            <div class="flow-step">
+                <span class="flow-arrow">&xrarr;</span>
+                <span class="flow-label">git add</span>
+            </div>
+            <div class="flow-step">
+                <div class="flow-box staging">Staging Area</div>
+                <span class="flow-label">ready to commit</span>
+            </div>
+            <div class="flow-step">
+                <span class="flow-arrow">&xrarr;</span>
+                <span class="flow-label">git commit</span>
+            </div>
+            <div class="flow-step">
+                <div class="flow-box local">Local Repository</div>
+                <span class="flow-label">your machine</span>
+            </div>
+            <div class="flow-step">
+                <span class="flow-arrow">&xrarr;</span>
+                <span class="flow-label">git push</span>
+            </div>
+            <div class="flow-step">
+                <div class="flow-box remote">Remote (GitHub)</div>
+                <span class="flow-label">the cloud</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Deep Dive -->
+<section id="deep-dive">
+    <h2>Concepts &amp; Commands <span class="accent">Explained</span></h2>
+    <p class="section-subtitle">Before we get our hands dirty, let's understand the ideas behind the commands. This is the stuff worth discussing together.</p>
+
+    <!-- Repository -->
+    <div class="topic">
+        <h3>The <span class="accent">Repository</span></h3>
+        <p>A <strong>repository</strong> (or "repo") is simply a folder that git is watching. When you run <code>git init</code> inside a folder, git creates a hidden <code>.git/</code> directory. That hidden directory is where git stores the entire history of your project &mdash; every version of every file, every commit message, every branch. Your actual files stay right where they are; git just observes them from the side.</p>
+
+        <div class="two-col">
+            <div class="col-card">
+                <h4>Local repository</h4>
+                <p>Lives on your computer. You create it with <code>git init</code> or <code>git clone</code>. This is where you do all your work &mdash; editing, committing, branching.</p>
+            </div>
+            <div class="col-card">
+                <h4>Remote repository</h4>
+                <p>Lives on a server like GitHub. It's the shared copy of the project that everyone can access. You synchronise with it using <code>git push</code> and <code>git pull</code>.</p>
+            </div>
+        </div>
+
+        <div class="analogy">
+            <div class="callout-label">Analogy</div>
+            <p>Think of a local repo as your personal notebook and the remote repo as a shared Google Drive folder. You write in your notebook, then upload your notes for others to see.</p>
+        </div>
+
+        <div class="cmd-explain">
+            <div class="cmd-header">git init</div>
+            <div class="cmd-desc">Turns the current folder into a git repository. You only run this once per project. It creates the hidden <code>.git/</code> directory that tracks everything.</div>
+        </div>
+        <div class="cmd-explain">
+            <div class="cmd-header">git clone &lt;url&gt;</div>
+            <div class="cmd-desc">Downloads an existing remote repository (including its entire history) to your machine. This automatically sets up the connection back to the remote, so you don't need <code>git init</code> or <code>git remote add</code>.</div>
+        </div>
+    </div>
+
+    <!-- The three areas -->
+    <div class="topic">
+        <h3>The Three <span class="accent">Areas</span></h3>
+        <p>Git organises your work into three areas. Understanding these is the single most important thing to learn today, because every git command moves files between them.</p>
+
+        <div class="two-col">
+            <div class="col-card">
+                <h4>1. Working Directory</h4>
+                <p>The actual files on your hard drive. When you open <code>index.html</code> in an editor and make changes, you're editing files in the working directory. Git sees the changes but hasn't recorded them yet.</p>
+            </div>
+            <div class="col-card">
+                <h4>2. Staging Area</h4>
+                <p>A preparation zone (also called the "index"). You explicitly choose which changes to stage with <code>git add</code>. Only staged changes will be included in the next commit. This lets you commit part of your work while keeping other changes for later.</p>
+            </div>
+        </div>
+        <div class="cmd-explain" style="margin-top: 1rem;">
+            <div class="cmd-header" style="margin-bottom: 0.2rem;">3. Local Repository (commit history)</div>
+            <div class="cmd-desc">When you run <code>git commit</code>, all staged changes are saved as a permanent snapshot. This snapshot is stored in the <code>.git/</code> directory and can never be accidentally lost. Each commit gets a unique ID and your descriptive message.</div>
+        </div>
+
+        <div class="analogy">
+            <div class="callout-label">Analogy</div>
+            <p>Imagine packing a box to ship. Your <strong>working directory</strong> is everything on your desk. The <strong>staging area</strong> is the box you're packing &mdash; you carefully pick what goes in. Running <code>git commit</code> is taping the box shut and labelling it. Once sealed, it's a permanent record.</p>
+        </div>
+
+        <div class="cmd-explain">
+            <div class="cmd-header">git add &lt;file&gt;</div>
+            <div class="cmd-desc">Moves changes from the working directory into the staging area. You can add specific files (<code>git add index.html</code>) or all changed files (<code>git add .</code>). The file isn't committed yet &mdash; it's just marked as "ready to go".</div>
+        </div>
+        <div class="cmd-explain">
+            <div class="cmd-header">git commit -m "description"</div>
+            <div class="cmd-desc">Takes everything in the staging area and saves it as a permanent snapshot. The <code>-m</code> flag lets you write a short message describing <em>what</em> you changed. Good messages are short and descriptive: <code>"add footer with contact info"</code> rather than <code>"update stuff"</code>.</div>
+        </div>
+        <div class="cmd-explain">
+            <div class="cmd-header">git status</div>
+            <div class="cmd-desc">Shows you what's going on right now: which files are modified, which are staged, and which are untracked (new files git doesn't know about yet). <strong>When in doubt, run <code>git status</code>.</strong> It's your best friend.</div>
+        </div>
+    </div>
+
+    <!-- Remotes and syncing -->
+    <div class="topic">
+        <h3>Syncing with the <span class="accent">Remote</span></h3>
+        <p>So far, everything has been local. But the whole point of git is collaboration. To share your work (or get someone else's), you need to sync with a <strong>remote</strong> &mdash; a repository on a server like GitHub.</p>
+
+        <div class="cmd-explain">
+            <div class="cmd-header">git remote add origin &lt;url&gt;</div>
+            <div class="cmd-desc">Tells your local repo where the remote lives. <code>origin</code> is just a nickname (convention, not a special keyword). You only do this once per project. If you used <code>git clone</code>, this is already set up for you.</div>
+        </div>
+        <div class="cmd-explain">
+            <div class="cmd-header">git push -u origin &lt;branch&gt;</div>
+            <div class="cmd-desc">Uploads your local commits to the remote. The <code>-u</code> flag links your local branch to the remote branch so that future pushes just need <code>git push</code>. Nothing is shared until you push &mdash; commits are private until then.</div>
+        </div>
+        <div class="cmd-explain">
+            <div class="cmd-header">git pull</div>
+            <div class="cmd-desc">Downloads new commits from the remote and merges them into your local branch. This is how you get your partner's changes. Always pull before starting new work to make sure you're up to date.</div>
+        </div>
+
+        <div class="analogy">
+            <div class="callout-label">Analogy</div>
+            <p><strong>Push</strong> is uploading a file to a shared drive. <strong>Pull</strong> is downloading the latest version from that drive. You can work offline as long as you like &mdash; git only talks to the server when you explicitly push or pull.</p>
+        </div>
+    </div>
+
+    <!-- Branches -->
+    <div class="topic">
+        <h3><span class="accent">Branches</span></h3>
+        <p>By default, your repository has one branch called <code>main</code>. A branch is simply a pointer to a chain of commits. When you create a new branch, you're saying: "I want to make some changes without affecting <code>main</code> until I'm ready."</p>
+
+        <div class="branch-diagram">
+<span class="branch-main">main</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="commit-dot">&#9679;</span>&mdash;&mdash;<span class="commit-dot">&#9679;</span>&mdash;&mdash;<span class="commit-dot">&#9679;</span>&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;<span class="commit-dot">&#9679;</span> (merge)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&#x2570;&mdash;&mdash;<span class="commit-dot">&#9679;</span>&mdash;&mdash;<span class="commit-dot">&#9679;</span>&mdash;&#x256F;<br>
+<span class="branch-feature">add-footer</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dot">(branch)</span>&nbsp;&nbsp;&nbsp;<span class="dot">(commits)</span>
+        </div>
+
+        <p>In the diagram above, someone branched off <code>main</code>, made two commits on a branch called <code>add-footer</code>, and then merged those changes back into <code>main</code>. Meanwhile, <code>main</code> was untouched &mdash; it only got the new code when the merge happened.</p>
+
+        <p><strong>Why bother?</strong> Branches let multiple people work on different features at the same time without stepping on each other's toes. They also let you experiment freely: if an idea doesn't work out, you can just delete the branch.</p>
+
+        <div class="cmd-explain">
+            <div class="cmd-header">git checkout -b &lt;branch-name&gt;</div>
+            <div class="cmd-desc">Creates a new branch and switches to it in one step. From this point on, any commits you make will go on this new branch, not <code>main</code>. Use short, descriptive names: <code>add-footer</code>, <code>fix-typo</code>, <code>update-colours</code>.</div>
+        </div>
+    </div>
+
+    <!-- Pull Requests -->
+    <div class="topic">
+        <h3>Pull <span class="accent">Requests</span></h3>
+        <p>A pull request (PR) is <strong>not</strong> a git command &mdash; it's a GitHub feature built on top of branches. After you push a branch to GitHub, you open a pull request to say: "Hey, I made some changes on this branch. Can someone review them before we merge into <code>main</code>?"</p>
+
+        <p>The pull request shows exactly what changed, line by line. Your teammates can leave comments, ask questions, suggest edits, or approve the changes. Once approved, you click "Merge" and the branch gets folded into <code>main</code>.</p>
+
+        <div class="analogy">
+            <div class="callout-label">Analogy</div>
+            <p>A pull request is like submitting a draft of your paper for peer review before it gets published. The reviewer can suggest edits, and you can revise &mdash; nothing gets published until everyone is satisfied.</p>
+        </div>
+
+        <div class="callout tip">
+            <div class="callout-label">Why not push straight to main?</div>
+            <p>In a real project, <code>main</code> is the "official" version of your code. Pushing directly to it means nobody gets a chance to review your changes. Pull requests add a safety net: a second pair of eyes catches bugs, typos, and bad ideas before they hit the real codebase.</p>
+        </div>
+    </div>
+
+    <!-- Useful extras -->
+    <div class="topic">
+        <h3>Useful <span class="accent">Extras</span></h3>
+        <div class="cmd-explain">
+            <div class="cmd-header">git log --oneline</div>
+            <div class="cmd-desc">Shows a compact list of past commits &mdash; one line each, with the commit ID and message. Handy for seeing what happened recently or finding a specific change.</div>
+        </div>
+        <div class="cmd-explain">
+            <div class="cmd-header">git diff</div>
+            <div class="cmd-desc">Shows the exact changes in your working directory that haven't been staged yet. Lines prefixed with <code>+</code> were added, lines with <code>-</code> were removed. Useful to review your own work before committing.</div>
+        </div>
+    </div>
+</section>
+
+<!-- Setup -->
+<section id="setup">
+    <h2>Before We <span class="accent">Start</span></h2>
+    <p class="section-subtitle">Get these two things set up before the exercises.</p>
+
+    <ol class="steps">
+        <li>
+            <h4>Create a GitHub account</h4>
+            <p>Go to <a href="https://github.com" target="_blank" rel="noopener">github.com</a> and sign up for a free account if you don't have one yet.</p>
+        </li>
+        <li>
+            <h4>Install Git</h4>
+            <p>Download and install Git from <a href="https://git-scm.com/downloads" target="_blank" rel="noopener">git-scm.com/downloads</a>. On Windows, this gives you <strong>Git Bash</strong>, a terminal you'll use for all commands.</p>
+            <div class="callout tip">
+                <div class="callout-label">Verify installation</div>
+                <p>Open a terminal (or Git Bash on Windows) and run the command below. You should see a version number.</p>
+            </div>
+            <div class="terminal">
+                <div class="terminal-bar">
+                    <div class="terminal-dots"><span></span><span></span><span></span></div>
+                    <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                </div>
+                <pre><code><span class="prompt">git --version</span>
+<span class="output">git version 2.47.0</span></code></pre>
+            </div>
+        </li>
+        <li>
+            <h4>Configure your identity</h4>
+            <p>Tell git who you are. This info is attached to every commit you make.</p>
+            <div class="terminal">
+                <div class="terminal-bar">
+                    <div class="terminal-dots"><span></span><span></span><span></span></div>
+                    <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                </div>
+                <pre><code><span class="prompt">git config --global user.name "Your Name"</span>
+<span class="prompt">git config --global user.email "your.email@example.com"</span></code></pre>
+            </div>
+            <div class="callout warning">
+                <div class="callout-label">Important</div>
+                <p>Use the same email address you used to create your GitHub account.</p>
+            </div>
+        </li>
+    </ol>
+</section>
+
+<!-- Exercise 1 -->
+<section id="exercise-1">
+    <div class="exercise">
+        <span class="exercise-number">EXERCISE 1</span>
+        <h3>Push Your First Repository</h3>
+        <div class="exercise-meta">Individual &middot; ~30 min</div>
+        <p style="color: var(--cream-dim); margin-bottom: 1.5rem;">Create a personal web page and push it to GitHub. By the end you'll have your first remote git repository.</p>
+
+        <ol class="steps">
+            <li>
+                <h4>Create a web page</h4>
+                <p>Use any LLM or coding assistant to generate an <code>index.html</code> file about something that interests you &mdash; a hobby, a favourite recipe, your research topic, anything.</p>
+            </li>
+            <li>
+                <h4>Prepare a project folder</h4>
+                <p>Create an empty folder on your computer and place your <code>index.html</code> file inside it.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">mkdir my-website</span>
+<span class="prompt">cp ~/Downloads/index.html my-website/</span>
+<span class="prompt">cd my-website</span></code></pre>
+                </div>
+            </li>
+            <li>
+                <h4>Create a remote repository on GitHub</h4>
+                <p>On <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a>, create a new repository. Give it a name (e.g. <code>my-website</code>). <strong>Do not</strong> initialise it with a README &mdash; we want it completely empty.</p>
+            </li>
+            <li>
+                <h4>Initialise git locally</h4>
+                <p>Inside your project folder, turn it into a git repository.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git init</span>
+<span class="output">Initialized empty Git repository in /home/you/my-website/.git/</span></code></pre>
+                </div>
+            </li>
+            <li>
+                <h4>Stage your file</h4>
+                <p>Tell git you want to include <code>index.html</code> in the next commit.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git add index.html</span></code></pre>
+                </div>
+                <div class="callout tip">
+                    <div class="callout-label">What just happened?</div>
+                    <p>The file moved from your <em>working directory</em> into the <em>staging area</em>. It's now queued up for the next commit. You can check with <code>git status</code>.</p>
+                </div>
+            </li>
+            <li>
+                <h4>Commit</h4>
+                <p>Save a snapshot of your staged changes with a descriptive message.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git commit -m "add index.html"</span></code></pre>
+                </div>
+            </li>
+            <li>
+                <h4>Connect to GitHub</h4>
+                <p>Link your local repository to the remote one you created. Replace the URL with your own.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git remote add origin https://github.com/YOUR-USERNAME/my-website.git</span></code></pre>
+                </div>
+            </li>
+            <li>
+                <h4>Push!</h4>
+                <p>Upload your commit to GitHub. The <code>-u</code> flag sets this as the default remote branch.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git push -u origin main</span></code></pre>
+                </div>
+                <div class="callout tip">
+                    <div class="callout-label">Done!</div>
+                    <p>Refresh your GitHub repository page &mdash; you should see your <code>index.html</code> file there.</p>
+                </div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<!-- Exercise 2 -->
+<section id="exercise-2">
+    <div class="exercise">
+        <span class="exercise-number">EXERCISE 2</span>
+        <h3>Collaborate With a Pull Request</h3>
+        <div class="exercise-meta">In pairs &middot; ~30 min</div>
+        <p style="color: var(--cream-dim); margin-bottom: 1.5rem;">Clone your partner's repository, propose a change on a branch, and open a pull request for them to review.</p>
+
+        <ol class="steps">
+            <li>
+                <h4>Give each other access</h4>
+                <p>On your GitHub repository, go to <strong>Settings &rarr; Collaborators</strong> and invite your partner by their GitHub username.</p>
+            </li>
+            <li>
+                <h4>Clone your partner's repository</h4>
+                <p>Download their repository to your machine.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git clone https://github.com/PARTNER-USERNAME/their-website.git</span>
+<span class="prompt">cd their-website</span></code></pre>
+                </div>
+            </li>
+            <li>
+                <h4>Create a feature branch</h4>
+                <p>Never work directly on <code>main</code>. Create a new branch for your changes.</p>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git checkout -b add-footer</span>
+<span class="output">Switched to a new branch 'add-footer'</span></code></pre>
+                </div>
+                <div class="callout tip">
+                    <div class="callout-label">Naming branches</div>
+                    <p>Use short, descriptive names like <code>add-footer</code>, <code>fix-typo</code>, or <code>update-colours</code>. This makes it easy to see what the branch is about.</p>
+                </div>
+            </li>
+            <li>
+                <h4>Make a change</h4>
+                <p>Open your partner's <code>index.html</code> and make an improvement &mdash; add a footer, fix a typo, change a colour, add a section. Be creative!</p>
+            </li>
+            <li>
+                <h4>Stage and commit your change</h4>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git add index.html</span>
+<span class="prompt">git commit -m "add footer with contact info"</span></code></pre>
+                </div>
+            </li>
+            <li>
+                <h4>Push your branch</h4>
+                <div class="terminal">
+                    <div class="terminal-bar">
+                        <div class="terminal-dots"><span></span><span></span><span></span></div>
+                        <button class="copy-btn" onclick="copyCode(this)">COPY</button>
+                    </div>
+                    <pre><code><span class="prompt">git push -u origin add-footer</span></code></pre>
+                </div>
+            </li>
+            <li>
+                <h4>Open a Pull Request</h4>
+                <p>Go to your partner's repository on GitHub. You'll see a banner suggesting to create a pull request for your recently pushed branch. Click <strong>Compare &amp; pull request</strong>.</p>
+                <p>Write a short title and description of what you changed and why, then click <strong>Create pull request</strong>.</p>
+            </li>
+            <li>
+                <h4>Review your partner's Pull Request</h4>
+                <p>Switch roles! Go to <em>your own</em> repository and review the pull request your partner opened. Read the changes, leave a comment, and when you're happy, click <strong>Merge pull request</strong>.</p>
+                <div class="callout tip">
+                    <div class="callout-label">Congratulations!</div>
+                    <p>You've completed the full git collaboration cycle: clone, branch, commit, push, and merge via pull request.</p>
+                </div>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<!-- Cheatsheet -->
+<section id="cheatsheet">
+    <h2>Command <span class="accent">Cheatsheet</span></h2>
+    <p class="section-subtitle">A quick reference for the commands covered in this workshop.</p>
+
+    <table class="cheatsheet">
+        <thead>
+            <tr>
+                <th>Command</th>
+                <th>What it does</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>git init</td>
+                <td>Turn the current folder into a git repository</td>
+            </tr>
+            <tr>
+                <td>git clone &lt;url&gt;</td>
+                <td>Download a remote repository to your machine</td>
+            </tr>
+            <tr>
+                <td>git status</td>
+                <td>See which files are changed, staged, or untracked</td>
+            </tr>
+            <tr>
+                <td>git add &lt;file&gt;</td>
+                <td>Stage a file for the next commit</td>
+            </tr>
+            <tr>
+                <td>git commit -m "msg"</td>
+                <td>Save a snapshot of all staged changes</td>
+            </tr>
+            <tr>
+                <td>git remote add origin &lt;url&gt;</td>
+                <td>Connect your local repo to a remote one</td>
+            </tr>
+            <tr>
+                <td>git push -u origin &lt;branch&gt;</td>
+                <td>Upload your commits to the remote</td>
+            </tr>
+            <tr>
+                <td>git pull</td>
+                <td>Download and merge remote changes into your branch</td>
+            </tr>
+            <tr>
+                <td>git checkout -b &lt;name&gt;</td>
+                <td>Create a new branch and switch to it</td>
+            </tr>
+            <tr>
+                <td>git log --oneline</td>
+                <td>Show a compact list of past commits</td>
+            </tr>
+            <tr>
+                <td>git diff</td>
+                <td>Show unstaged changes in your files</td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+<footer>
+    Git Workshop &mdash; From Zero to Pull Request
+</footer>
+
+<script>
+    function copyCode(btn) {
+        const pre = btn.closest('.terminal').querySelector('pre');
+        const lines = pre.querySelectorAll('.prompt');
+        const text = Array.from(lines).map(l => l.textContent).join('\n');
+        navigator.clipboard.writeText(text).then(() => {
+            btn.textContent = 'COPIED';
+            btn.classList.add('copied');
+            setTimeout(() => {
+                btn.textContent = 'COPY';
+                btn.classList.remove('copied');
+            }, 1500);
+        });
+    }
+</script>
+
+</body>
+</html>
